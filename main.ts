@@ -22,8 +22,8 @@ function compare(a,b) {
   return (a>b)-(a<b);
 }
 
-const operators = '= <> < > <= >= & + - * / ^ %'.split(' ');
-const precedence = [1,1,1,1,1,1,2,3,3,4,4,5,6];
+const ops='= <> < > <= >= & + - * / ^ %'.split(' ');
+const prec=[1,1,1,1,1,1,2,3,3,4,4,5,6];
 const names = 'SUM AVERAGE MIN MAX COUNT CONCAT IF LEFT RIGHT LEN DATE YEAR MONTH DAY INDEX MATCH VLOOKUP'.split(' ');
 const lexer = /"(?:[^"]|"")*"|\$?[A-Z]\$?[1-9]\d{0,2}(?::\$?[A-Z]\$?[1-9]\d{0,2})?(?![\w.(])|[a-zA-Z_][\w.]*|\d+(?:\.\d+)?|<>|[<>]=|[-+*/^&=<>%(),]/g;
 const key = s => 32*s.slice(1)+s.charCodeAt(0)-65;
@@ -55,9 +55,9 @@ function parse(source,refs) {
       refs.push(rect);
       a=[':',rect,t.includes(':')];
     } else a=/^(TRUE|FALSE)$/i.test(t)?t.toUpperCase()==='TRUE':[-1];
-    for (let op; precedence[op=operators.indexOf(tokens[at])]>=min;) {
+    for (let op; prec[op=ops.indexOf(tokens[at])]>=min;) {
       at++;
-      a=op===12?[op,a]:[op,a,expr(precedence[op]+1)];
+      a=op===12?[op,a]:[op,a,expr(prec[op]+1)];
     }
     return a;
   }
@@ -66,7 +66,7 @@ function parse(source,refs) {
 
 for (const id of fs.readdirSync(input)) {
 const dir=output+'/'+id, book=[], refs=[], formulas=[];
-const read=k=>book[k]?.()??null, int=a=>Math.trunc(number(ev(a)));
+const read=k=>book[k]?.()??null,int=a=>Math.trunc(number(ev(a)));
 function ev(node) {
   if (!Array.isArray(node)) return node;
   const [op,a,b,c,d]=node;
@@ -91,16 +91,16 @@ function ev(node) {
     const items=[], count=fn===4, concat=fn===5;
     for (const arg of node.slice(1)) {
       const rect=range(arg);
-      const get = rect ? read : ev;
+      const get=rect?read:ev;
       for (const key of rect ? rectangle(rect) : [arg]) {
-        const x = count ? attempt(() => get(key)) : get(key);
+        const x=count?attempt(()=>get(key)):get(key);
         if (concat) items.push(text(x));
         else if (type(x)==='number') items.push(x);
         else if (!rect&&!count) items.push(number(x));
         else if (!rect&&x!=null&&attempt(()=>number(x))!==undefined) items.push(1);
       }
     }
-    if (concat || count) return concat ? items.join('') : items.length;
+    if (concat||count) return concat?items.join(''):items.length;
     if (fn>1) return items.length?Math[fn===2?'min':'max'](...items):0;
     return checked(items.reduce((x,y)=>x+y,0)/(fn?items.length||fail(1):1));
   }
